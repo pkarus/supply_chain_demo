@@ -16,7 +16,34 @@ from relationalai.semantics import Date, Float, Integer, Model, String, inspect
 from relationalai.semantics.std import aggregates as aggs
 
 
-model = Model("supply_chain")
+# Engine sizing — biggest RAI supports on AWS.
+# Logic accepts HIGHMEM_X64_L; Prescriptive caps at HIGHMEM_X64_M (no L on either cloud).
+# Named so the engines persist between runs and stay warm — same engines back the
+# Snowsight notebook AND the deployed Cortex agent.
+_LOGIC_NAME, _LOGIC_SIZE = "supply_chain_logic_l", "HIGHMEM_X64_L"
+_PRESC_NAME, _PRESC_SIZE = "supply_chain_prescriptive_m", "HIGHMEM_X64_M"
+
+
+def _build_config():
+    """Auto-discover config (active Snowpark session inside Snowflake, or the
+    snow CLI's connections.toml locally), then pin reasoners to the biggest
+    named engines."""
+    try:
+        from snowflake.snowpark.context import get_active_session  # type: ignore
+        get_active_session()
+        from relationalai.config import ConfigFromActiveSession
+        cfg = ConfigFromActiveSession()
+    except Exception:
+        from relationalai.config import create_config
+        cfg = create_config()
+    cfg.reasoners.logic.name = _LOGIC_NAME
+    cfg.reasoners.logic.size = _LOGIC_SIZE
+    cfg.reasoners.prescriptive.name = _PRESC_NAME
+    cfg.reasoners.prescriptive.size = _PRESC_SIZE
+    return cfg
+
+
+model = Model("supply_chain", config=_build_config())
 
 # =============================================================================
 # CONCEPTS
@@ -234,6 +261,19 @@ Disruption.description = model.Property(f"{Disruption} has {String:description}"
 
 # --- derived
 single_sourced = model.Relationship(f"Single Sourced: {Product}", short_name="single_sourced")
+multi_sourced = model.Relationship(f"Multi-Sourced: {Product}", short_name="multi_sourced")
+
+# --- 8-week demand surrogate (Q7 scope)
+Product.demand_8wk = model.Property(f"{Product} has {Float:demand_8wk}")
+
+# --- Q7 decision variable: continuous qty per (Supplier, Product)
+SupplierProduct.qty_alloc = model.Property(f"{SupplierProduct} has {Float:qty_alloc}")
+
+# --- Q8 decision variable + cost. The backing Property MUST be Float
+# (the solver returns 0.0/1.0 even for binary; writing into an Integer-typed
+# Property raises TypeMismatch).
+PurchaseOrder.expedite = model.Property(f"{PurchaseOrder} has {Float:expedite}")
+PurchaseOrder.expedite_cost = model.Property(f"{PurchaseOrder} has {Float:expedite_cost}")
 
 # =============================================================================
 # SOURCE TABLES
@@ -541,10 +581,29 @@ model.define(
 )
 
 # =============================================================================
-# DERIVED: single-sourced products
+# DERIVED RULES
 # =============================================================================
 model.define(single_sourced(Product)).where(
     aggs.count(SupplierProduct).where(SupplierProduct.product == Product).per(Product) == 1
+)
+
+model.define(multi_sourced(Product)).where(
+    aggs.count(SupplierProduct).where(SupplierProduct.product == Product).per(Product) > 1
+)
+
+# 8-week demand surrogate (sum of latest QTY_SOLD)
+model.where(
+    Sale.product == Product,
+    Sale.week == Week,
+    Week.yearweek >= 202545,
+    Week.yearweek <= 202552,
+).define(Product.demand_8wk(aggs.sum(Sale.qty_sold).per(Product)))
+
+# Expedite cost = 18% of ordered value (Q8 budget driver)
+model.define(
+    PurchaseOrder.expedite_cost(
+        PurchaseOrder.ordered_qty * PurchaseOrder.unit_price * 0.18
+    )
 )
 
 

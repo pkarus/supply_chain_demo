@@ -1,0 +1,1541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Supply Chain Demo — Snowsight run map</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fafafa;
+    --fg: #1f1f1f;
+    --muted: #6b6b6b;
+    --card: #ffffff;
+    --border: #e2e2e2;
+    --accent: #2a6db0;
+    --code-bg: #f1f3f5;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 14px rgba(0,0,0,.05);
+
+    --setup: #4a90d9;
+    --warm:  #d9a14a;
+    --show:  #5cb85c;
+
+    --sql:      #2a6db0;
+    --modeler:  #8a4fbe;
+    --notebook: #2a9d8f;
+    --chat:     #d97a4a;
+
+    --reasoner-rules:  #2a6db0;
+    --reasoner-graph:  #8a4fbe;
+    --reasoner-solver: #d97a4a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161616;
+      --fg: #e6e6e6;
+      --muted: #9a9a9a;
+      --card: #1f1f1f;
+      --border: #303030;
+      --accent: #6fb0f0;
+      --code-bg: #262626;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.35);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    margin: 0;
+    padding: 2.5rem 1.5rem 4rem;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  h1 {
+    font-size: 1.85rem;
+    margin: 0 0 .35rem;
+    letter-spacing: -0.01em;
+  }
+  .lede {
+    color: var(--muted);
+    margin: 0 0 1.4rem;
+    font-size: 1.02rem;
+  }
+  .audience {
+    display: inline-block;
+    font-size: .78rem;
+    background: var(--code-bg);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: .25rem .6rem;
+    border-radius: 4px;
+    margin-bottom: 1.6rem;
+  }
+
+  /* ──────────── Phase tabs (Pre-flight / Warm-up / Showtime) ──────────── */
+  .ptabs > input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ppanels > .ppanel { display: none; }
+  #pt1:checked ~ .ppanels > .ppanel:nth-child(1),
+  #pt2:checked ~ .ppanels > .ppanel:nth-child(2),
+  #pt3:checked ~ .ppanels > .ppanel:nth-child(3) {
+    display: block;
+  }
+
+  /* Make label-based phases behave as buttons */
+  .phases label.phase {
+    cursor: pointer;
+    user-select: none;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .phases label.phase:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0,0,0,.08), var(--shadow);
+  }
+
+  /* Active tab: invert with phase colour */
+  #pt1:checked ~ .phases [for="pt1"] { background: var(--setup); color: white; border-left-color: var(--setup); }
+  #pt2:checked ~ .phases [for="pt2"] { background: var(--warm);  color: white; border-left-color: var(--warm); }
+  #pt3:checked ~ .phases [for="pt3"] { background: var(--show);  color: white; border-left-color: var(--show); }
+  #pt1:checked ~ .phases [for="pt1"] .sub,
+  #pt2:checked ~ .phases [for="pt2"] .sub,
+  #pt3:checked ~ .phases [for="pt3"] .sub { color: rgba(255,255,255,.88); }
+  #pt1:checked ~ .phases [for="pt1"] .num,
+  #pt2:checked ~ .phases [for="pt2"] .num,
+  #pt3:checked ~ .phases [for="pt3"] .num { background: rgba(255,255,255,.28); color: white; }
+
+  /* ──────────── Phase strip ──────────── */
+  .phases {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: .5rem;
+    margin: 1rem 0 1.4rem;
+  }
+  .phase {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .7rem 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--phase-color);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+  }
+  .phase .num {
+    width: 1.7rem; height: 1.7rem;
+    border-radius: 50%;
+    background: var(--phase-color);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+    font-size: .9rem;
+    flex-shrink: 0;
+  }
+  .phase .title { font-weight: 600; }
+  .phase .sub { color: var(--muted); font-size: .85rem; display: block; }
+  .phase.setup { --phase-color: var(--setup); }
+  .phase.warm  { --phase-color: var(--warm); }
+  .phase.show  { --phase-color: var(--show); }
+  .arrow {
+    color: var(--muted);
+    font-size: 1.4rem;
+    user-select: none;
+  }
+
+  /* ──────────── Section ──────────── */
+  section { margin: 2.6rem 0; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: .8rem;
+    margin: 0 0 1rem;
+    padding-bottom: .4rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .section-head .tag {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    padding: .2rem .55rem;
+    border-radius: 4px;
+    color: white;
+    font-weight: 600;
+  }
+  .section-head .tag.setup { background: var(--setup); }
+  .section-head .tag.warm  { background: var(--warm); }
+  .section-head .tag.show  { background: var(--show); }
+  .section-head .hint { color: var(--muted); font-size: .9rem; }
+
+  /* ──────────── Step rows ──────────── */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column;
+    gap: .55rem;
+  }
+  .step .head {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+  }
+  .step .step-num {
+    width: 1.5rem; height: 1.5rem;
+    border-radius: 50%;
+    background: var(--code-bg);
+    color: var(--fg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .step h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .step .why {
+    color: var(--muted);
+    font-size: .92rem;
+    margin: 0;
+  }
+  .step .why strong { color: var(--fg); }
+
+  /* ──────────── Surface badges ──────────── */
+  .surface {
+    display: inline-block;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+    color: white;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .surface.sql      { background: var(--sql); }
+  .surface.modeler  { background: var(--modeler); }
+  .surface.notebook { background: var(--notebook); }
+  .surface.chat     { background: var(--chat); }
+
+  /* ──────────── Code ──────────── */
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--code-bg);
+    padding: .1em .35em;
+    border-radius: 3px;
+    font-size: .9em;
+  }
+  pre {
+    margin: 0;
+    background: var(--code-bg);
+    padding: .65rem .8rem;
+    border-radius: 5px;
+    overflow-x: auto;
+    font-size: .82rem;
+    line-height: 1.45;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre code { background: none; padding: 0; font-size: 1em; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ──────────── Showtime scenes ──────────── */
+  .scenes { display: grid; gap: 1rem; }
+  .scene {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.1rem 1.3rem;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--scene-color);
+  }
+  .scene.sql      { --scene-color: var(--sql); }
+  .scene.modeler  { --scene-color: var(--modeler); }
+  .scene.notebook { --scene-color: var(--notebook); }
+  .scene.chat     { --scene-color: var(--chat); }
+  .scene .scene-head {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    margin-bottom: .4rem;
+    flex-wrap: wrap;
+  }
+  .scene .scene-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .scene .pitch {
+    color: var(--muted);
+    font-style: italic;
+    margin: 0 0 .8rem;
+  }
+  .scene .body { display: grid; gap: .55rem; }
+  .scene ol { margin: 0 0 .4rem 1.1rem; padding: 0; }
+  .scene ol li { margin: .2rem 0; }
+
+  /* ──────────── Parity panel ──────────── */
+  .parity {
+    margin-top: 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.1rem 1.3rem;
+    box-shadow: var(--shadow);
+  }
+  .parity h3 {
+    margin: 0 0 .25rem;
+    font-size: 1.05rem;
+  }
+  .parity .sub {
+    color: var(--muted);
+    margin: 0 0 .9rem;
+    font-size: .92rem;
+  }
+  .parity-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .8rem;
+  }
+  @media (max-width: 880px) {
+    .parity-grid { grid-template-columns: 1fr; }
+    .phases { grid-template-columns: 1fr; }
+    .arrow { transform: rotate(90deg); justify-self: center; }
+  }
+  .parity-cell {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .7rem .8rem;
+    display: flex; flex-direction: column;
+    gap: .45rem;
+    background: var(--bg);
+  }
+  .parity-cell h4 {
+    margin: 0;
+    font-size: .9rem;
+    display: flex; align-items: center; gap: .45rem;
+  }
+  .parity-cell pre {
+    background: var(--code-bg);
+    font-size: .76rem;
+    padding: .55rem .65rem;
+  }
+
+  /* ──────────── Reasoner pills (used across the page) ──────────── */
+  .rpill {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 700;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    color: white;
+    white-space: nowrap;
+  }
+  .rpill::before {
+    content: "";
+    width: .45rem; height: .45rem;
+    border-radius: 50%;
+    background: rgba(255,255,255,.7);
+  }
+  .rpill.rules  { background: var(--reasoner-rules); }
+  .rpill.graph  { background: var(--reasoner-graph); }
+  .rpill.solver { background: var(--reasoner-solver); }
+
+  /* ──────────── Collapsible scenes (HTML details) ──────────── */
+  details.scene {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--scene-color);
+    padding: 0;
+    overflow: hidden;
+  }
+  details.scene > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: .9rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    flex-wrap: wrap;
+    user-select: none;
+    font-size: 1rem;
+  }
+  details.scene > summary::-webkit-details-marker { display: none; }
+  details.scene > summary::before {
+    content: "▶";
+    color: var(--muted);
+    font-size: .7rem;
+    transition: transform .15s;
+    display: inline-block;
+    width: 1rem;
+  }
+  details.scene[open] > summary::before { transform: rotate(90deg); }
+  details.scene > summary > .stitle {
+    font-weight: 600;
+    flex: 1;
+    min-width: 0;
+  }
+  details.scene > summary:hover { background: var(--code-bg); }
+  details.scene > .scene-body {
+    padding: 0 1.1rem 1.1rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+  details.scene > .scene-body .pitch {
+    color: var(--muted);
+    font-style: italic;
+    margin: 0 0 .8rem;
+  }
+  details.scene > .scene-body ol { margin: 0 0 .4rem 1.1rem; padding: 0; }
+  details.scene > .scene-body ol li { margin: .2rem 0; }
+  details.scene > .scene-body .body { display: grid; gap: .55rem; }
+
+  /* ──────────── Question tabs (pure-CSS, no JS) ──────────── */
+  .qtabs > input[type=radio] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .qtab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0 0 1.2rem;
+  }
+  .qtab {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    font-size: .85rem;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .qtab:hover {
+    border-color: var(--accent);
+    background: var(--bg);
+  }
+  .qtab .qnum {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+    color: var(--muted);
+    font-size: .8rem;
+    background: var(--code-bg);
+    padding: .1rem .4rem;
+    border-radius: 4px;
+  }
+  .qtab .qtitle { font-weight: 500; }
+
+  .qtabs > input:focus-visible + .qtab-bar .qtab[for] { outline: 2px solid var(--accent); }
+
+  .qpanels { display: grid; }
+  .qpanel { display: none; }
+
+  /* Active tab + matching panel — one entry per tab */
+  #qt1:checked  ~ .qtab-bar [for=qt1],
+  #qt2:checked  ~ .qtab-bar [for=qt2],
+  #qt3:checked  ~ .qtab-bar [for=qt3],
+  #qt4:checked  ~ .qtab-bar [for=qt4],
+  #qt5:checked  ~ .qtab-bar [for=qt5],
+  #qt6:checked  ~ .qtab-bar [for=qt6],
+  #qt7:checked  ~ .qtab-bar [for=qt7],
+  #qt8:checked  ~ .qtab-bar [for=qt8],
+  #qt9:checked  ~ .qtab-bar [for=qt9],
+  #qt10:checked ~ .qtab-bar [for=qt10] {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  #qt1:checked  ~ .qtab-bar [for=qt1]  .qnum,
+  #qt2:checked  ~ .qtab-bar [for=qt2]  .qnum,
+  #qt3:checked  ~ .qtab-bar [for=qt3]  .qnum,
+  #qt4:checked  ~ .qtab-bar [for=qt4]  .qnum,
+  #qt5:checked  ~ .qtab-bar [for=qt5]  .qnum,
+  #qt6:checked  ~ .qtab-bar [for=qt6]  .qnum,
+  #qt7:checked  ~ .qtab-bar [for=qt7]  .qnum,
+  #qt8:checked  ~ .qtab-bar [for=qt8]  .qnum,
+  #qt9:checked  ~ .qtab-bar [for=qt9]  .qnum,
+  #qt10:checked ~ .qtab-bar [for=qt10] .qnum {
+    background: rgba(255,255,255,.25);
+    color: white;
+  }
+  /* Keep reasoner pills readable on the active (accent-coloured) tab */
+  #qt1:checked  ~ .qtab-bar [for=qt1]  .rpill,
+  #qt2:checked  ~ .qtab-bar [for=qt2]  .rpill,
+  #qt3:checked  ~ .qtab-bar [for=qt3]  .rpill,
+  #qt4:checked  ~ .qtab-bar [for=qt4]  .rpill,
+  #qt5:checked  ~ .qtab-bar [for=qt5]  .rpill,
+  #qt6:checked  ~ .qtab-bar [for=qt6]  .rpill,
+  #qt7:checked  ~ .qtab-bar [for=qt7]  .rpill,
+  #qt8:checked  ~ .qtab-bar [for=qt8]  .rpill,
+  #qt9:checked  ~ .qtab-bar [for=qt9]  .rpill,
+  #qt10:checked ~ .qtab-bar [for=qt10] .rpill {
+    box-shadow: 0 0 0 1.5px rgba(255,255,255,.6);
+  }
+  #qt1:checked  ~ .qpanels .qpanel:nth-child(1),
+  #qt2:checked  ~ .qpanels .qpanel:nth-child(2),
+  #qt3:checked  ~ .qpanels .qpanel:nth-child(3),
+  #qt4:checked  ~ .qpanels .qpanel:nth-child(4),
+  #qt5:checked  ~ .qpanels .qpanel:nth-child(5),
+  #qt6:checked  ~ .qpanels .qpanel:nth-child(6),
+  #qt7:checked  ~ .qpanels .qpanel:nth-child(7),
+  #qt8:checked  ~ .qpanels .qpanel:nth-child(8),
+  #qt9:checked  ~ .qpanels .qpanel:nth-child(9),
+  #qt10:checked ~ .qpanels .qpanel:nth-child(10) {
+    display: block;
+  }
+
+  /* ──────────── Reasoners (the three brains) ──────────── */
+  .brains {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 1rem 0 0;
+  }
+  @media (max-width: 880px) { .brains { grid-template-columns: 1fr; } }
+  .brain {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--brain-color);
+    display: flex; flex-direction: column;
+    gap: .55rem;
+  }
+  .brain.rules { --brain-color: var(--sql); }
+  .brain.graph { --brain-color: var(--modeler); }
+  .brain.solver { --brain-color: var(--chat); }
+  .brain h3 {
+    margin: 0;
+    font-size: 1rem;
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .brain .badge {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    background: var(--brain-color);
+    color: white;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .brain .what, .brain .vs, .brain .where {
+    font-size: .9rem;
+    margin: 0;
+  }
+  .brain .label {
+    display: block;
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: .15rem;
+  }
+  .brain .where { color: var(--muted); margin-top: auto; padding-top: .35rem; }
+
+  /* ──────────── Question deck (speaker reference) ──────────── */
+  .deck { display: grid; gap: 1rem; }
+  .qcard {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.1rem 1.3rem;
+    box-shadow: var(--shadow);
+  }
+  .qcard .qhead {
+    display: flex; align-items: baseline; gap: .6rem;
+    margin: 0 0 .15rem;
+  }
+  .qcard .qnum {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .8rem;
+    background: var(--code-bg);
+    color: var(--muted);
+    padding: .15rem .45rem;
+    border-radius: 4px;
+  }
+  .qcard h3 { margin: 0; font-size: 1.05rem; }
+  .qcard .qsub { color: var(--muted); font-size: .9rem; margin: 0 0 .8rem; }
+  .qcard .qgrid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 1rem;
+  }
+  @media (max-width: 880px) {
+    .qcard .qgrid { grid-template-columns: 1fr; }
+  }
+  .qcard .narr {
+    display: grid; gap: .55rem;
+    font-size: .92rem;
+  }
+  .qcard .narr .label {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: -.3rem;
+  }
+  .qcard table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .76rem;
+  }
+  .qcard table th, .qcard table td {
+    border-bottom: 1px solid var(--border);
+    padding: .3rem .5rem;
+    text-align: left;
+  }
+  .qcard table th {
+    background: var(--code-bg);
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: .68rem;
+    letter-spacing: .05em;
+  }
+  .qcard table td.num { text-align: right; }
+  .qcard .result-meta {
+    color: var(--muted);
+    font-size: .78rem;
+    margin: 0 0 .35rem;
+  }
+
+  /* ──────────── Side-rail callout ──────────── */
+  .callout {
+    margin: 1.4rem 0;
+    padding: .9rem 1.1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    font-size: .94rem;
+  }
+  .callout strong { color: var(--fg); }
+  .callout code { font-size: .88em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Supply Chain Demo — Snowsight run map</h1>
+  <p class="lede">
+    Everything you need lives in Snowsight: a SQL worksheet, the RAI Modeler,
+    a Snowflake Notebook, and Snowflake Intelligence. No terminal, no venv —
+    just four tabs and a story.
+  </p>
+  <span class="audience">Driver: Marco (AE) · Audience: mixed-domain · Surface: Snowsight only</span>
+
+  <div class="callout">
+    <strong>What's already done for you.</strong>
+    The dataset (<code>PK_SUPPLY_CHAIN.PUBLIC</code>, 17 tables) is loaded, the
+    RAI Native App is installed on the demo account, and the
+    <code>supply_chain</code> agent is registered in
+    <code>SNOWFLAKE_INTELLIGENCE.AGENTS</code>. You don't build any of this —
+    you log in and present.
+  </div>
+
+  <div class="callout">
+    <strong>Engine sizing.</strong>
+    Both the notebook and the SI agent are pinned to the biggest RAI engines
+    AWS supports — Logic on <code>HIGHMEM_X64_L</code>
+    (<code>supply_chain_logic_l</code>), Prescriptive on
+    <code>HIGHMEM_X64_M</code> (<code>supply_chain_prescriptive_m</code>;
+    Prescriptive doesn't accept L on either cloud). Engines are <em>named</em>,
+    so they persist with auto-suspend and stay warm across sessions. The LP
+    solver itself finishes in 0.5 ms, but the round-trip from a notebook cell
+    (compile → ship to engine → execute → return DataFrame) is closer to
+    5–15 s once the engine is hot.
+  </div>
+
+  <!-- ════════════════ Three brains (reasoners) ════════════════ -->
+  <section>
+    <div class="section-head">
+      <h2>The three RAI brains we light up in this demo</h2>
+      <span class="hint">read this once — it's the “why are we here” for your audience</span>
+    </div>
+    <p style="color:var(--muted); margin:0 0 .7rem;">
+      Snowflake by itself is brilliant at one thing: storing data and
+      <em>joining and counting</em> rows with SQL. That covers maybe 30 % of
+      the questions a supply-chain team actually wants to ask. RAI plugs three
+      more reasoning engines into the same Snowflake account, all reading the
+      same source tables in place — no export, no ETL. But the way <em>we</em>
+      talk to them isn't tables and joins. We define
+      <strong>concepts</strong> (Products, Suppliers, Warehouses, Shipments —
+      the things that exist), <strong>relationships</strong> between them
+      (a Supplier <em>sells</em> a Product; a Shipment <em>departs in</em> a
+      Week), and <strong>rules</strong> that derive new facts (a Product is
+      “single-sourced” when exactly one Supplier sells it). Every question
+      below reads from <em>that</em> model, not from raw tables.
+    </p>
+
+    <div class="brains">
+
+      <div class="brain rules">
+        <h3><span class="rpill rules">Rules</span> Brain 1 — Logic</h3>
+        <div class="what">
+          <span class="label">What it does</span>
+          Reads the <em>concepts</em> and <em>relationships</em> we defined,
+          and applies <em>rules</em> — filters, aggregations, and derived
+          facts (“this Product is single-sourced because exactly one Supplier
+          sells it”). The rule is declared once in the model and reused
+          everywhere.
+        </div>
+        <div class="vs">
+          <span class="label">vs vanilla Snowflake</span>
+          SQL can compute the same numbers, but every new question is a new
+          SQL file with the joins re-spelled. Derived flags need a view, or
+          you copy the same logic into ten queries and keep them in sync
+          forever.
+        </div>
+        <div class="where">
+          <span class="label">In this demo</span>
+          Q1, Q2, Q3, Q4, Q5, Q6, Q10 — “the everyday questions.”
+        </div>
+      </div>
+
+      <div class="brain graph">
+        <h3><span class="rpill graph">Graph</span> Brain 2 — Graph reasoner</h3>
+        <div class="what">
+          <span class="label">What it does</span>
+          Walks the network formed by a <em>relationship</em> in the model
+          — here, the <strong>bill of materials</strong> (the
+          <code>BomEntry</code> concept connects a parent Product to each
+          component Product). The reasoner traverses parent ↔ component
+          links recursively, no matter how deep, in one query.
+        </div>
+        <div class="vs">
+          <span class="label">vs vanilla Snowflake</span>
+          SQL has recursive CTEs. They work — but they're slow on real
+          graphs, painful to debug, and explode on cycles. This is exactly
+          the use case customers usually buy a separate <em>graph database</em>
+          for. RAI gives it to you on top of the Snowflake account you
+          already have.
+        </div>
+        <div class="where">
+          <span class="label">In this demo</span>
+          Q9 — “if the Taiwan silicon supplier goes down, which finished
+          products are exposed two tiers deep?”
+        </div>
+      </div>
+
+      <div class="brain solver">
+        <h3><span class="rpill solver">Solver</span> Brain 3 — Prescriptive</h3>
+        <div class="what">
+          <span class="label">What it does</span>
+          We attach a <em>decision</em> to a concept (e.g.,
+          “SupplierProduct has a quantity to allocate” or “PurchaseOrder is
+          expedited yes/no”), declare <em>constraints</em> as rules
+          (“no Supplier carries more than 70 % of any Product's volume”),
+          and an <em>objective</em> (“minimise total spend”). The reasoner
+          hands the whole thing to <code>HiGHS</code>, an industrial-grade
+          open-source LP/MIP solver, and gets back the
+          <strong>provably optimal</strong> answer.
+        </div>
+        <div class="vs">
+          <span class="label">vs vanilla Snowflake</span>
+          There is no SQL-native answer. SQL can describe data; it can't
+          formulate or solve an optimisation problem. Without RAI you'd
+          export the relevant slice to Python or Excel-Solver, solve it
+          outside the warehouse, then write the answer back — three
+          systems, three places things can break. RAI does it in place.
+        </div>
+        <div class="where">
+          <span class="label">In this demo</span>
+          Q7 (sourcing-split LP, 0.5 ms solve) and Q8 (expedite knapsack,
+          35 ms solve).
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ════════════════ Phase tabs (Pre-flight / Warm-up / Showtime) ════════════════ -->
+  <div class="ptabs">
+    <input type="radio" name="pt" id="pt1" checked>
+    <input type="radio" name="pt" id="pt2">
+    <input type="radio" name="pt" id="pt3">
+
+    <div class="phases">
+      <label class="phase setup" for="pt1">
+        <div class="num">1</div>
+        <div>
+          <div class="title">Pre-flight</div>
+          <span class="sub">log in, verify, do once</span>
+        </div>
+      </label>
+      <div class="arrow">→</div>
+      <label class="phase warm" for="pt2">
+        <div class="num">2</div>
+        <div>
+          <div class="title">Warm up</div>
+          <span class="sub">~20 min before the call</span>
+        </div>
+      </label>
+      <div class="arrow">→</div>
+      <label class="phase show" for="pt3">
+        <div class="num">3</div>
+        <div>
+          <div class="title">Showtime</div>
+          <span class="sub">four tabs, one story</span>
+        </div>
+      </label>
+    </div>
+
+    <div class="ppanels">
+
+  <!-- ════════════════ Phase 1: Pre-flight ════════════════ -->
+  <div class="ppanel">
+  <section>
+    <div class="section-head">
+      <span class="tag setup">1 · Pre-flight</span>
+      <h2>Confirm the room is set</h2>
+      <span class="hint">do once, hours before the demo</span>
+    </div>
+    <div class="steps">
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">1</span>
+          <h3>Log into Snowsight</h3>
+        </div>
+        <p class="why">
+          Demo account <code>ajb85638</code>. In the top-right account picker
+          set <strong>role → <code>RAI_DEVELOPER</code></strong> and
+          <strong>warehouse → <code>RAI_XS</code></strong>. Both are required
+          for everything below.
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">2</span>
+          <span class="surface sql">SQL</span>
+          <h3>Database is visible</h3>
+        </div>
+        <p class="why">
+          Open a <em>SQL Worksheet</em>, set context to
+          <code>PK_SUPPLY_CHAIN.PUBLIC</code>, expand the schema in the left rail.
+          You should see 17 tables — Inventory, Products, Suppliers, BOM, Lanes,
+          Shipments, Disruptions, etc.
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">3</span>
+          <span class="surface modeler">Modeler</span>
+          <h3>Model is saved</h3>
+        </div>
+        <p class="why">
+          Open the <em>RelationalAI</em> app from the Snowsight left nav →
+          <em>Modeler</em>. The <code>Supply Chain</code> model should already
+          be in the list. Open it once to make sure concepts and relationships
+          render.
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">4</span>
+          <span class="surface notebook">Notebook</span>
+          <h3>Notebook is in place</h3>
+        </div>
+        <p class="why">
+          In Snowsight → <em>Projects → Notebooks</em>, find
+          <code>PK_SUPPLY_CHAIN.PUBLIC.SUPPLY_CHAIN_DEMO_PK</code>. Warehouse
+          <code>RAI_XS</code> is already attached. The <code>.ipynb</code>
+          source sits on
+          <code>@PK_SUPPLY_CHAIN.PUBLIC.NOTEBOOK_STAGE</code>.
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">5</span>
+          <span class="surface chat">SI Chat</span>
+          <h3>Agent is in the picker</h3>
+        </div>
+        <p class="why">
+          Open <em>Snowflake Intelligence</em> from the left nav. The agent
+          picker should list <code>supply_chain</code>. If it's missing,
+          your role is wrong or the deploy hasn't run yet — ping the demo team.
+        </p>
+      </div>
+
+    </div>
+  </section>
+  </div>
+
+  <!-- ════════════════ Phase 2: Warm up ════════════════ -->
+  <div class="ppanel">
+  <section>
+    <div class="section-head">
+      <span class="tag warm">2 · Warm up</span>
+      <h2>Run the notebook end-to-end to warm every engine you'll use</h2>
+      <span class="hint">do this 20–25 minutes before the call</span>
+    </div>
+
+    <div class="callout" style="margin-top:0">
+      <strong>One action does it all.</strong>
+      The <em>Supply Chain Demo</em> notebook compiles the ontology and
+      exercises every reasoner family the agent will hit on stage — rules
+      (Q1–Q5, Q10), graph reachability (Q9), LP (Q7), and knapsack (Q8).
+      Running it once warms the Snowflake warehouse, the RAI engine, and the
+      build cache that the modeler and the SI agent share. By the time you
+      open Scene 4 in front of the customer, every query is hot.
+    </div>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">1</span>
+          <span class="surface notebook">Notebook</span>
+          <h3>Run all cells</h3>
+        </div>
+        <p class="why">
+          Open <code>PK_SUPPLY_CHAIN.PUBLIC.SUPPLY_CHAIN_DEMO_PK</code> in
+          <em>Projects → Notebooks</em>. Warehouse <code>RAI_XS</code> is
+          already attached; role <code>RAI_DEVELOPER</code>. Hit <em>Run all</em>.
+        </p>
+        <p class="why">
+          <strong>Realistic timing.</strong> First cold run, when the
+          <code>HIGHMEM_X64_L</code> engine has to spin up from scratch:
+          <strong>~12–15 minutes</strong> end-to-end. The first cell
+          (<code>!pip install relationalai</code>) and the first PyRel query
+          each take ~60–90 s while the engine warms; Q7 (LP) and Q8 (knapsack)
+          add ~2–3 min each on first hit. Once the engine is warm, a re-run
+          of the whole notebook is <strong>~6–8 minutes</strong>.
+        </p>
+        <p class="why">
+          <strong>Green across all 10 questions = you're ready.</strong>
+          Anything red here is something the customer would otherwise see live.
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">2</span>
+          <span class="surface chat">SI Chat</span>
+          <h3>Agent's first reply</h3>
+        </div>
+        <p class="why">
+          Important — the SI agent runs on a <em>different</em> engine than
+          the notebook (different sproc context). Ping it once even after the
+          notebook is warm. First reply: <strong>~30–60 s</strong> while
+          its engine warms; subsequent replies: <strong>~5–15 s</strong>.
+        </p>
+        <pre><code>Where are we below safety stock right now?</code></pre>
+      </div>
+
+      <div class="step">
+        <div class="head">
+          <span class="step-num">3</span>
+          <span class="surface modeler">Modeler</span>
+          <h3>Model is hot</h3>
+        </div>
+        <p class="why">
+          Open the saved <code>Supply Chain</code> model. Concepts and
+          relationships should render instantly now — same engine, same cache
+          the notebook just populated. If it still spins, refresh once.
+        </p>
+      </div>
+
+    </div>
+  </section>
+  </div>
+
+  <!-- ════════════════ Phase 3: Showtime ════════════════ -->
+  <div class="ppanel">
+  <section>
+    <div class="section-head">
+      <span class="tag show">3 · Showtime</span>
+      <h2>The arc — same data, four Snowsight tabs, increasing leverage</h2>
+      <span class="hint">~15 min, four scenes, open all four tabs in advance</span>
+    </div>
+
+    <div class="scenes">
+
+      <!-- Scene 1: SQL Worksheet -->
+      <details class="scene sql">
+        <summary>
+          <span class="surface sql">SQL Worksheet</span>
+          <span class="stitle">Scene 1 — “What an analyst already runs every Monday”</span>
+        </summary>
+        <div class="scene-body">
+          <p class="pitch">Open <code>PK_SUPPLY_CHAIN.PUBLIC</code>, paste Q1, hit run.</p>
+          <div class="body">
+            <p class="why" style="margin:0">
+              Sets the scene: the data is here, SQL works, but every new question
+              is a new join. Show the schema sidebar — 17 tables — to set up the
+              “now imagine modelling all of this” beat.
+            </p>
+            <pre><code>WITH latest AS (SELECT MAX(YEARWEEK) yw FROM INVENTORY)
+SELECT l.REGION, l.LOCATION_ID, p.PRODUCT_FAMILY,
+       COUNT(*) skus_at_risk
+FROM INVENTORY i
+JOIN LOCATIONS l ON l.LOCATION_ID = i.LOCATION_ID
+JOIN PRODUCTS  p ON p.SKU         = i.SKU
+WHERE i.YEARWEEK = (SELECT yw FROM latest)
+  AND i.ON_HAND_QTY &lt; i.SAFETY_STOCK_QTY
+GROUP BY 1,2,3 ORDER BY skus_at_risk DESC;</code></pre>
+          </div>
+        </div>
+      </details>
+
+      <!-- Scene 2: Modeler -->
+      <details class="scene modeler" open>
+        <summary>
+          <span class="surface modeler">RAI Modeler</span>
+          <span class="rpill rules">Rules</span>
+          <span class="stitle">Scene 2 — “Same answer, but now it's a model”</span>
+        </summary>
+        <div class="scene-body">
+          <p class="pitch">
+            Open the saved <code>Supply Chain</code> model. Run
+            <strong>Q1 (safety-stock breaches)</strong> — the simplest of the ten,
+            deliberately picked to land cleanly in both surfaces.
+          </p>
+          <div class="body">
+            <ol>
+              <li>Concepts panel: highlight <code>InventoryPosition</code>,
+                  <code>Location</code>, <code>Product</code> — point out that the
+                  three SQL joins from Scene 1 are now relationships you click.</li>
+              <li>Build the query visually: filter
+                  <code>InventoryPosition</code> at <em>latest week</em>,
+                  <code>on_hand_qty &lt; safety_stock_qty</code>, group by
+                  <code>Location.region</code> and
+                  <code>Product.product_family</code>, count.</li>
+              <li>Run it. Compare the row count to Scene 1 — they match.</li>
+            </ol>
+            <p class="why" style="margin:0">
+              <strong>The point.</strong> A non-coder authored what previously
+              took a data engineer. Same numbers as the SQL — and the model is
+              now reusable for the next nine questions, including ones SQL can't
+              answer.
+            </p>
+          </div>
+        </div>
+      </details>
+
+      <!-- Parity panel: Q1 in three places -->
+      <div class="parity">
+        <h3>Parity check — one question, three surfaces</h3>
+        <p class="sub">
+          Q1 (“where are we below safety stock right now?”) is the only
+          question we run in all three surfaces. Easy in SQL, easy in the
+          modeler, identical row counts to the PyRel running in the notebook.
+          The remaining nine questions — graph reachability, LP, knapsack —
+          only the ontology can answer.
+        </p>
+        <div class="parity-grid">
+
+          <div class="parity-cell">
+            <h4><span class="surface sql">SQL</span></h4>
+            <pre><code>SELECT l.REGION, COUNT(*)
+FROM INVENTORY i
+JOIN LOCATIONS l USING(LOCATION_ID)
+WHERE i.YEARWEEK = (
+        SELECT MAX(YEARWEEK) FROM INVENTORY)
+  AND i.ON_HAND_QTY &lt; i.SAFETY_STOCK_QTY
+GROUP BY 1;</code></pre>
+          </div>
+
+          <div class="parity-cell">
+            <h4><span class="surface modeler">Modeler</span></h4>
+            <pre><code>InventoryPosition
+  filter yearweek = max(yearweek)
+  filter on_hand_qty &lt; safety_stock_qty
+  group by location.region
+  count</code></pre>
+          </div>
+
+          <div class="parity-cell">
+            <h4><span class="surface notebook">PyRel</span></h4>
+            <pre><code>at_risk = (
+  InventorySnapshot
+    .filter(week == latest_week)
+    .filter(on_hand_qty &lt; safety_stock_qty)
+)
+at_risk.group_by(
+  region=at_risk.location.region
+).select(
+  count=aggs.count(at_risk)
+)</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 3: Snowsight Notebook -->
+      <details class="scene notebook">
+        <summary>
+          <span class="surface notebook">Snowsight Notebook</span>
+          <span class="rpill rules">Rules</span>
+          <span class="rpill graph">Graph</span>
+          <span class="rpill solver">Solver</span>
+          <span class="stitle">Scene 3 — “Now scale to ten questions, including the hard ones”</span>
+        </summary>
+        <div class="scene-body">
+          <p class="pitch">
+            Open <code>PK_SUPPLY_CHAIN.PUBLIC.SUPPLY_CHAIN_DEMO_PK</code>.
+            Self-contained: model definition + Q1–Q10 inline.
+          </p>
+          <div class="body">
+            <p class="why" style="margin:0">
+              Because you already ran it in warm-up, the build cache is hot —
+              re-running cells goes from cold-run minutes down to ~5–15 s
+              each, which is itself a talking point
+              (“the model is compiled once, every question after that is cheap”).
+              Hit <em>Run all</em> again, walk the cells, and land hard on three:
+            </p>
+            <ol>
+              <li><strong>Q9 (BOM exposure)</strong> — graph reachability. Would
+                  be a recursive CTE in SQL.</li>
+              <li><strong>Q7 (sourcing split)</strong> — continuous LP solved by
+                  HiGHS, live, against real Snowflake data.</li>
+              <li><strong>Q8 (expedite knapsack)</strong> — 0/1 knapsack under a
+                  $100k budget. SQL can't do this at all.</li>
+            </ol>
+          </div>
+        </div>
+      </details>
+
+      <!-- Scene 4: SI Chat -->
+      <details class="scene chat">
+        <summary>
+          <span class="surface chat">Snowflake Intelligence</span>
+          <span class="rpill rules">Rules</span>
+          <span class="rpill graph">Graph</span>
+          <span class="rpill solver">Solver</span>
+          <span class="stitle">Scene 4 — “Same model, same data, now in plain English”</span>
+        </summary>
+        <div class="scene-body">
+          <p class="pitch">
+            Pick the <code>supply_chain</code> agent. Three questions, three
+            reasoner families.
+          </p>
+          <div class="body">
+            <ol>
+              <li><span class="rpill rules">Rules</span> &nbsp;<em>“Which active SKUs are single-sourced and have a high-risk supplier?”</em> → <code>NW00041</code> via <code>SUP_ZA_GAUTENGFAB</code>.</li>
+              <li><span class="rpill graph">Graph</span> &nbsp;<em>“If <code>SUP_TW_SILICONFAB</code> has a disruption, which finished goods are exposed through the BOM?”</em> → ~9 finished SKUs, two tiers deep.</li>
+              <li><span class="rpill solver">Solver</span> &nbsp;<em>“What's the cheapest sourcing split that keeps no supplier above 70 % of any SKU's volume?”</em> → LP solved live in chat.</li>
+            </ol>
+            <p class="why" style="margin:0">
+              After each answer, expand <em>“Show generated query”</em> to reveal
+              the PyRel the agent ran — closes the loop with what they saw in
+              the notebook.
+            </p>
+          </div>
+        </div>
+      </details>
+
+    </div>
+  </section>
+  </div>
+
+    </div>  <!-- /ppanels -->
+  </div>  <!-- /ptabs -->
+
+  <!-- ════════════════ Question deck (speaker reference) ════════════════ -->
+  <section>
+    <div class="section-head">
+      <span class="tag show">Speaker deck</span>
+      <h2>The 10 questions — what we ask, why it matters, what the result tells us</h2>
+      <span class="hint">captured live · 2026-05-10 · CSVs in <a href="query_results/">query_results/</a></span>
+    </div>
+
+    <div class="callout" style="margin-top:0">
+      <strong>How to use this section.</strong>
+      For each question you'll see four blocks: <em>what we ask</em> in plain
+      English (no jargon), <em>why anyone should care</em> (the business pain),
+      <em>what the actual result tells us</em> (real numbers from a live run
+      against <code>PK_SUPPLY_CHAIN.PUBLIC</code>), and a <em>Talk track</em>
+      line you can read verbatim if you blank. Read it once before the demo.
+    </div>
+
+    <div class="qtabs">
+      <input type="radio" name="qt" id="qt1" checked>
+      <input type="radio" name="qt" id="qt2">
+      <input type="radio" name="qt" id="qt3">
+      <input type="radio" name="qt" id="qt4">
+      <input type="radio" name="qt" id="qt5">
+      <input type="radio" name="qt" id="qt6">
+      <input type="radio" name="qt" id="qt7">
+      <input type="radio" name="qt" id="qt8">
+      <input type="radio" name="qt" id="qt9">
+      <input type="radio" name="qt" id="qt10">
+
+      <div class="qtab-bar">
+        <label class="qtab" for="qt1"><span class="qnum">Q1</span><span class="rpill rules">Rules</span><span class="qtitle">Below safety stock</span></label>
+        <label class="qtab" for="qt2"><span class="qnum">Q2</span><span class="rpill rules">Rules</span><span class="qtitle">Single-source risk</span></label>
+        <label class="qtab" for="qt3"><span class="qnum">Q3</span><span class="rpill rules">Rules</span><span class="qtitle">Suzhou replay</span></label>
+        <label class="qtab" for="qt4"><span class="qnum">Q4</span><span class="rpill rules">Rules</span><span class="qtitle">Forecast bias</span></label>
+        <label class="qtab" for="qt5"><span class="qnum">Q5</span><span class="rpill rules">Rules</span><span class="qtitle">CO₂ lanes</span></label>
+        <label class="qtab" for="qt6"><span class="qnum">Q6</span><span class="rpill rules">Rules</span><span class="qtitle">DC closure</span></label>
+        <label class="qtab" for="qt7"><span class="qnum">Q7</span><span class="rpill solver">Solver</span><span class="qtitle">Sourcing LP</span></label>
+        <label class="qtab" for="qt8"><span class="qnum">Q8</span><span class="rpill solver">Solver</span><span class="qtitle">Expedite knapsack</span></label>
+        <label class="qtab" for="qt9"><span class="qnum">Q9</span><span class="rpill graph">Graph</span><span class="qtitle">BOM exposure</span></label>
+        <label class="qtab" for="qt10"><span class="qnum">Q10</span><span class="rpill rules">Rules</span><span class="qtitle">Inventory value</span></label>
+      </div>
+
+      <div class="qpanels">
+      <!-- ───── Q1 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q1</span><span class="rpill rules">Rules</span><h3>Where are we below safety stock right now?</h3></div>
+          <p class="qsub">Concepts: <code>InventorySnapshot</code>, <code>Location</code>, <code>Product</code>, <code>Region</code>, <code>ProductFamily</code>, <code>Week</code></p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>Every warehouse keeps a “safety buffer” of each product — the minimum it should never drop below. We ask: <strong>where in the network are we below that buffer right now?</strong> Group the answer by region, warehouse, and product family.</div>
+            <div><span class="label">Why anyone should care</span><br>Below the buffer means there's a real chance of running out before the next shipment arrives. Customers don't get their orders, salespeople miss their numbers, and someone gets a phone call at 11pm. Every Monday morning a supply-chain team starts the week with exactly this question.</div>
+            <div><span class="label">What the result tells us</span><br>We found <strong>80</strong> warehouse-and-product-family combinations running low. None of them is a fire on its own, but together they're the steady background hum of where this week could go wrong. Europe shows up most often — Stockholm, London, Rotterdam. <strong>Talk track:</strong> <em>“These are your weekly hot-spots. We'll come back to some of these warehouses in Question 6 when we ask whether they should even exist.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">80 rows · top 5 by # below buffer</p>
+            <table>
+              <thead><tr><th>region</th><th>warehouse</th><th>product family</th><th># products<br>below buffer</th></tr></thead>
+              <tbody>
+                <tr><td>AMER</td><td>RDC_BR_SAOPAULO</td><td>Radio Unit</td><td class="num">3</td></tr>
+                <tr><td>AMER</td><td>DC_CA_TORONTO</td><td>Battery Module</td><td class="num">2</td></tr>
+                <tr><td>AMER</td><td>RDC_BR_SAOPAULO</td><td>Microwave Link</td><td class="num">2</td></tr>
+                <tr><td>EMEA</td><td>RDC_NL_ROTTERDAM</td><td>Battery Module</td><td class="num">2</td></tr>
+                <tr><td>EMEA</td><td>DC_ZA_JOHANNESBURG</td><td>Radio Unit</td><td class="num">2</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta">Warehouse codes: <code>DC</code> = distribution centre, <code>RDC</code> = regional DC, prefix is the country (BR Brazil, CA Canada, NL Netherlands, ZA South Africa).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q2 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q2</span><span class="rpill rules">Rules</span><h3>Which active SKUs are single-sourced and exposed?</h3></div>
+          <p class="qsub">Concepts: <code>Product</code>, <code>Supplier</code>, <code>SupplierProduct</code> · Rule: <code>single_sourced(Product)</code> (a Product where exactly one Supplier sells it)</p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>For every product we're still actively selling, do we buy it from <em>only one</em> supplier? If yes, how risky is that supplier? Rank them by the probability that supplier has a disruption next year.</div>
+            <div><span class="label">Why anyone should care</span><br>If a supplier is the <em>only</em> source for a product and they have a problem — a fire, a strike, a port closure, a chip shortage — you literally cannot make that product. The whole world saw this play out with semiconductors in 2021. Step one to fixing it is just knowing where this exposure lives.</div>
+            <div><span class="label">What the result tells us</span><br><strong>23</strong> products are sole-sourced. The two riskiest both depend on the same African supplier — that supplier has a 27.5 % chance of disruption in the next year and we already know their finances are <em>weak</em>. Qualifying a backup supplier costs about $72k per product — pocket change vs the cost of an outage. <strong>Talk track:</strong> <em>“Two of your highest-value products are riding on the same fragile supplier. That's the story SQL can find. But Question 9 will show another, scarier story hiding one level deeper that SQL can't reach.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">23 rows · top 5 by annual disruption probability</p>
+            <table>
+              <thead><tr><th>product code</th><th>family</th><th>only supplier</th><th>annual<br>disruption %</th><th>supplier<br>finances</th></tr></thead>
+              <tbody>
+                <tr><td>NW00003</td><td>Radio Unit</td><td>SUP_ZA_GAUTENGFAB</td><td class="num">27.5 %</td><td>WEAK</td></tr>
+                <tr><td>NW00041</td><td>Battery Module</td><td>SUP_ZA_GAUTENGFAB</td><td class="num">27.5 %</td><td>WEAK</td></tr>
+                <tr><td>NW00029</td><td>Microwave Link</td><td>SUP_CN_BAOJINFAB</td><td class="num">21.5 %</td><td>NEUTRAL</td></tr>
+                <tr><td>NW00049</td><td>Cable Assembly</td><td>SUP_TR_ANATCAST</td><td class="num">20.0 %</td><td>NEUTRAL</td></tr>
+                <tr><td>NW00044</td><td>Battery Module</td><td>SUP_HU_BUDAPLAST</td><td class="num">18.5 %</td><td>NEUTRAL</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta"><strong>Annual disruption %</strong> = chance of an outage in the next 12 months, from supplier risk-rating data. <strong>Supplier finances</strong> = STRONG / NEUTRAL / WEAK band from the supplier's financial-health field.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q3 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q3</span><span class="rpill rules">Rules</span><h3>Replay the Suzhou semiconductor shortage — what did it cost us?</h3></div>
+          <p class="qsub">Concepts: <code>PurchaseOrder</code>, <code>Supplier</code>, <code>Week</code>, <code>InventorySnapshot</code>, <code>Location</code>, <code>Region</code></p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>Earlier in 2025 there was a real semiconductor shortage in Suzhou, China. We ask the data: <strong>what did that shortage actually cost us?</strong> Two parts: (a) of the orders we placed with the affected supplier during the shortage, how many were delayed; and (b) how did our Asia-Pacific warehouses cope week by week?</div>
+            <div><span class="label">Why anyone should care</span><br>The whole point isn't “what happened back then.” It's: <strong>can we replay any past disruption from our data, and would we spot the pattern fast enough next time?</strong> If we can do it in two minutes here, we can do it for the next event before it spreads.</div>
+            <div><span class="label">What the result tells us</span><br>Every single one of the <strong>35 orders</strong> we placed during the 11-week shortage came back marked “delayed” — that's about 6,000 units we expected and didn't get. Asia-Pacific warehouses ran their stock down to <strong>11–14 days of cover</strong> (normally 20+) for several weeks before recovering. <strong>Talk track:</strong> <em>“This isn't a hypothetical — every line of this story is already in your tables. The reasoner stitched together orders, the calendar, the supplier list, and inventory snapshots with us not writing a single join.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">Order status from the affected supplier during the shortage</p>
+            <table>
+              <thead><tr><th>delivery status</th><th>orders</th><th>units ordered</th></tr></thead>
+              <tbody>
+                <tr><td>DELAYED</td><td class="num">35</td><td class="num">6,097</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta" style="margin-top:.6rem">APAC stock cover, week-by-week (85 rows total, sample shown)</p>
+            <table>
+              <thead><tr><th>week<br>(yyyy-ww)</th><th>warehouse</th><th>avg days<br>of cover</th></tr></thead>
+              <tbody>
+                <tr><td>2025-W06</td><td>DC_KR_SEOUL</td><td class="num">11.4</td></tr>
+                <tr><td>2025-W06</td><td>DC_AU_SYDNEY</td><td class="num">14.5</td></tr>
+                <tr><td>2025-W06</td><td>DC_JP_TOKYO</td><td class="num">15.1</td></tr>
+                <tr><td>2025-W06</td><td>RDC_SG_SINGAPORE</td><td class="num">15.9</td></tr>
+                <tr><td>2025-W06</td><td>DC_IN_MUMBAI</td><td class="num">19.4</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta"><strong>Days of cover</strong> = days the warehouse can keep selling at the current sales rate before stock runs out. Below ~14 = nervous territory.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q4 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q4</span><span class="rpill rules">Rules</span><h3>Where are we systematically over- or under-forecasting?</h3></div>
+          <p class="qsub">Concepts: <code>Forecast</code>, <code>Sale</code>, <code>Product</code>, <code>ProductFamily</code>, <code>Week</code></p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>For each product family, are our sales forecasts <em>ahead of</em> reality (we expected to sell more than we did) or <em>behind</em>? On average, by how much percent?</div>
+            <div><span class="label">Why anyone should care</span><br>Knowing your forecast is wrong by 30 % isn't enough — you also need to know <strong>in which direction</strong>. Consistently too high means you're over-buying inventory and paying to store it. Consistently too low means you keep running out. Direction is what tells the planner how to fix the model.</div>
+            <div><span class="label">What the result tells us</span><br>Every product family is forecasting <strong>too high</strong> — Power Supply Units by an extreme +121 %. But there's a twist: some of that gap isn't real over-forecasting, it's an artifact. When we ran out of stock during the Suzhou shortage, sales dropped to zero — which makes the forecast <em>look</em> way off, even though the demand was there. <strong>Talk track:</strong> <em>“Look at the bias chart. The product families with the worst-looking bias are the same families that ran into stock-outs in question 3. SQL alone wouldn't connect those two stories — the model does, because the same product knows about both its forecast and its sales.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">8 families · sorted by how far off the forecast was</p>
+            <table>
+              <thead><tr><th>product family</th><th>forecast vs reality<br>(positive = over-forecast)</th></tr></thead>
+              <tbody>
+                <tr><td>Power Supply Unit</td><td class="num">+121 %</td></tr>
+                <tr><td>Baseband Unit</td><td class="num">+92 %</td></tr>
+                <tr><td>Battery Module</td><td class="num">+71 %</td></tr>
+                <tr><td>Optical Module</td><td class="num">+70 %</td></tr>
+                <tr><td>Radio Unit</td><td class="num">+50 %</td></tr>
+                <tr><td>Microwave Link</td><td class="num">+50 %</td></tr>
+                <tr><td>Antenna</td><td class="num">+42 %</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta"><strong>+121 %</strong> means the forecast asked for, on average, 2.2× what we actually sold. Negative numbers (none here) would mean we were under-forecasting.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q5 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q5</span><span class="rpill rules">Rules</span><h3>Which lanes blow our CO₂ budget?</h3></div>
+          <p class="qsub">Concepts: <code>Shipment</code>, <code>TransportMode</code>, <code>Location</code>, <code>Week</code></p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>For every shipping route in our network — origin warehouse, destination warehouse, mode of transport (air, sea, truck, multimodal) — how much CO₂ did we emit this year, what did it cost, and how much did we move? Show the worst polluters.</div>
+            <div><span class="label">Why anyone should care</span><br>Most companies have public climate targets. Without numbers, those targets are wishful thinking. The real win is finding routes where switching from air freight to a slower-but-greener mode would barely affect the bottom line — and pointing them out.</div>
+            <div><span class="label">What the result tells us</span><br>Two routes alone — Krakow → Johannesburg (air) and Frankfurt → Dubai (air) — account for roughly <strong>41 % of our annual freight CO₂</strong>. Switching either to multimodal (sea + truck) would cut about <strong>95 % of the emissions for 15 % more cost</strong>. <strong>Talk track:</strong> <em>“This is the kind of slide a CFO and a Chief Sustainability Officer can both stare at. The math is the same; the conclusion is whether we care more about a few extra dollars or a few extra tonnes.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">10 rows · top 3 dirtiest routes</p>
+            <table>
+              <thead><tr><th>origin → destination</th><th>mode</th><th>CO₂ emitted<br>(kg, year)</th><th>units<br>shipped</th></tr></thead>
+              <tbody>
+                <tr><td>Kraków (PL) → Johannesburg (ZA)</td><td>Air</td><td class="num">1,537,297</td><td class="num">9,008</td></tr>
+                <tr><td>Frankfurt (DE) → Dubai (AE)</td><td>Air</td><td class="num">952,169</td><td class="num">11,214</td></tr>
+                <tr><td>Pune (IN) → Singapore (SG)</td><td>Multimodal</td><td class="num">653,559</td><td class="num">28,775</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta"><strong>PLT</strong> codes are factories (plants), <strong>DC</strong> / <strong>RDC</strong> are warehouses. <strong>Multimodal</strong> = sea + truck. Notice how the third route moves 3× the units for less than half the CO₂.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q6 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q6</span><span class="rpill rules">Rules</span><h3>Should we close any DCs?</h3></div>
+          <p class="qsub">Concept: <code>Location</code> (filtered to type = DC)</p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>For every distribution centre in the network, how much does its <em>rent and fixed costs</em> work out per unit of storage capacity? Rank them — the most expensive per unit are the closure candidates.</div>
+            <div><span class="label">Why anyone should care</span><br>Real estate and fixed costs are some of the biggest line items in any supply chain. A warehouse that costs <strong>twice as much</strong> per unit of capacity as the next-cheapest one is an obvious target for a “do we still need this?” conversation. The data should at least <em>name</em> the candidate.</div>
+            <div><span class="label">What the result tells us</span><br>Stockholm and Madrid stand out — they're roughly <strong>twice as expensive per unit of capacity</strong> as Tokyo, Seoul, or London. That's where the conversation starts. <strong>Talk track:</strong> <em>“This is the easy half of a network-design question. The hard half — what would happen if we actually closed Stockholm — needs to know about inbound shipping costs, outbound delivery costs, and customer service times. That's where the prescriptive reasoner comes in, and we'll see it on the next question.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">5 rows · most expensive per unit of capacity first</p>
+            <table>
+              <thead><tr><th>warehouse</th><th>capacity<br>(units)</th><th>weekly rent</th><th>$ per unit<br>of capacity</th></tr></thead>
+              <tbody>
+                <tr><td>Stockholm (SE)</td><td class="num">50,000</td><td class="num">$2,700</td><td class="num">$0.054</td></tr>
+                <tr><td>Madrid (ES)</td><td class="num">60,000</td><td class="num">$2,326</td><td class="num">$0.039</td></tr>
+                <tr><td>Tokyo (JP)</td><td class="num">70,000</td><td class="num">$2,100</td><td class="num">$0.030</td></tr>
+                <tr><td>Seoul (KR)</td><td class="num">65,000</td><td class="num">$1,755</td><td class="num">$0.027</td></tr>
+                <tr><td>London (UK)</td><td class="num">80,000</td><td class="num">$2,160</td><td class="num">$0.027</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta"><strong>$ per unit of capacity</strong> = weekly rent ÷ how many product units the warehouse can hold. Lower is better. Stockholm is twice as expensive per unit as Tokyo.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q7 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q7</span><span class="rpill solver">Solver</span><h3>Optimal sourcing split (LP)</h3></div>
+          <p class="qsub">Reasoner: <strong>Prescriptive · HiGHS LP</strong> · Concepts: <code>Product</code>, <code>Supplier</code>, <code>SupplierProduct</code> · Rule: <code>multi_sourced(Product)</code> + derived 8-week demand · Decision: <code>SupplierProduct.qty_alloc</code> (units to order from each supplier)</p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>For every product where we have <em>more than one</em> qualified supplier, decide how to split the next two months of orders between those suppliers. Rule: <strong>no single supplier can carry more than 70 %</strong> of any one product. Goal: total cost as low as possible. The math (the LP) finds the perfect split.</div>
+            <div><span class="label">Why anyone should care</span><br>This is the every-week procurement question. Putting 100 % of an order with the cheapest supplier saves money but creates risk. Spreading too thinly costs more and means more relationships to manage. The 70 % cap is a typical compromise. Doing this in a spreadsheet for a few products is fine — doing it across the catalogue with constraints is exactly the kind of thing a math solver was invented for.</div>
+            <div><span class="label">What the result tells us</span><br>The HiGHS solver finds the perfect plan in <strong>half a millisecond</strong>: total spend $100.66 M across 42 (product, supplier) decisions. Nearly every product lands at the textbook 70/30 split — 70 % to the cheapest qualified supplier, 30 % to the backup. <strong>Talk track:</strong> <em>“Same model, same data — but now the engine is solving an actual optimisation problem. Tighten the rule from 70 % to 60 % and re-run; watch the cost go up in real time. That's the difference between storing data and reasoning over it.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">Solver report (42 product/supplier decisions made)</p>
+            <table>
+              <thead><tr><th>what</th><th>value</th></tr></thead>
+              <tbody>
+                <tr><td>result</td><td>OPTIMAL (proven best answer)</td></tr>
+                <tr><td>cheapest total spend</td><td class="num">$100,659,242</td></tr>
+                <tr><td>solve time</td><td class="num">0.0005 s (0.5 ms)</td></tr>
+                <tr><td>solver</td><td>HiGHS 1.13.1</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta" style="margin-top:.6rem">Example: how product NW00005 gets split between its two qualified suppliers</p>
+            <table>
+              <thead><tr><th>supplier</th><th>units<br>allocated</th><th>unit price</th></tr></thead>
+              <tbody>
+                <tr><td>SUP_JP_PRECISION</td><td class="num">4,239 (70 %)</td><td class="num">$5,020</td></tr>
+                <tr><td>SUP_US_OPTILINK</td><td class="num">1,817 (30 %)</td><td class="num">$5,318</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta">Total demand 6,056 units, 70 % to the cheaper supplier, 30 % to the backup — exactly what the rule allows.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q8 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q8</span><span class="rpill solver">Solver</span><h3>Expedite knapsack (0/1)</h3></div>
+          <p class="qsub">Reasoner: <strong>Prescriptive · HiGHS MIP</strong> · Concepts: <code>PurchaseOrder</code>, <code>Product</code>, <code>Location</code>, <code>Week</code> · Decision: <code>PurchaseOrder.expedite</code> (yes/no per order) · Derived: <code>PurchaseOrder.expedite_cost</code> (= 18 % of order value)</p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>We have a list of late purchase orders. For each one, paying extra freight (about 18 % of the order's value) would speed it up. We have <strong>$100 k of freight budget</strong>. Which orders do we expedite to recover the most product overall? Each order is either expedited or not — no half measures.</div>
+            <div><span class="label">Why anyone should care</span><br>This is the supply-chain version of <em>packing a backpack</em>: every item costs something, gives you something, and you can't go over the weight limit. The usual approach is “grab the cheapest first” — that's the greedy heuristic, and it leaves money on the table. The solver guarantees the <em>best</em> combination, not just a good one.</div>
+            <div><span class="label">What the result tells us</span><br>The solver picks <strong>12 orders</strong>, recovers <strong>2,605 units</strong>, finishes in 35 ms. Three big NW00010 orders eat most of the budget; the rest goes to small NW00045 orders that fit in the gaps. <strong>Talk track:</strong> <em>“This is a real go/no-go decision — every order is either in or out. Bump the budget from $100 k to $120 k in the cell, re-run, see how many extra orders we can rescue. Your procurement team can drive this themselves the day after the demo.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">Solver report (12 of N late orders selected)</p>
+            <table>
+              <thead><tr><th>what</th><th>value</th></tr></thead>
+              <tbody>
+                <tr><td>result</td><td>OPTIMAL (proven best combination)</td></tr>
+                <tr><td>units recovered (max)</td><td class="num">2,605</td></tr>
+                <tr><td>solve time</td><td class="num">0.035 s (35 ms)</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta" style="margin-top:.6rem">3 of the 12 picks (sorted by freight cost)</p>
+            <table>
+              <thead><tr><th>order ID</th><th>product code</th><th>units</th><th>freight cost<br>(18 % of value)</th></tr></thead>
+              <tbody>
+                <tr><td>PO006948</td><td>NW00010</td><td class="num">57.5</td><td class="num">$58,533</td></tr>
+                <tr><td>PO007190</td><td>NW00010</td><td class="num">19.6</td><td class="num">$19,962</td></tr>
+                <tr><td>PO007121</td><td>NW00010</td><td class="num">8.7</td><td class="num">$8,801</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta">Three NW00010 orders alone cost $87 k of the $100 k budget. The remaining nine picks are small/cheap orders that fill the gap.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q9 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q9</span><span class="rpill graph">Graph</span><h3>BOM exposure if SUP_TW_SILICONFAB is down</h3></div>
+          <p class="qsub">Reasoner: <strong>Graph · walk along the <code>BomEntry</code> relationship (component ↔ parent)</strong> · Concepts: <code>Supplier</code>, <code>SupplierProduct</code>, <code>BomEntry</code>, <code>Product</code></p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>If our Taiwan silicon supplier (<code>SUP_TW_SILICONFAB</code>) has an outage, <strong>which finished products would be hurt?</strong> Important: we're not asking about products we buy directly from them. We're asking about products built from parts that contain other parts… that they make. Walking the recipe two levels deep.</div>
+            <div><span class="label">Why anyone should care</span><br>Most procurement teams know the suppliers they buy from. They almost never know the suppliers their suppliers buy from. <strong>That's where the hidden risk lives.</strong> When the chip shortage hit, the companies that got hurt the most weren't the ones buying chips — they were the ones buying the <em>boards</em> that contained the chips, two tiers deep.</div>
+            <div><span class="label">What the result tells us</span><br>Two parts from this supplier propagate up to <strong>9 different finished products</strong>. None of them showed up in Question 2 — because Q2 only looked at direct buying relationships. This is the second-tier story SQL can't easily tell you. <strong>Talk track:</strong> <em>“Question 2 told us where the obvious supplier risk lives. Question 9 is what was hiding behind it — the supplier we never thought about because we don't buy from them directly. The graph reasoner walked the bill-of-materials network in the same model that answered question 1. No graph database, no separate platform.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">9 (component → finished product) pairs</p>
+            <table>
+              <thead><tr><th>component<br>(made by Suzhou)</th><th>finished product<br>that contains it</th></tr></thead>
+              <tbody>
+                <tr><td>NW00031</td><td>NW00008</td></tr>
+                <tr><td>NW00031</td><td>NW00016</td></tr>
+                <tr><td>NW00031</td><td>NW00025</td></tr>
+                <tr><td>NW00031</td><td>NW00027</td></tr>
+                <tr><td>NW00031</td><td>NW00029</td></tr>
+                <tr><td>NW00045</td><td>NW00002</td></tr>
+                <tr><td>NW00045</td><td>NW00005</td></tr>
+                <tr><td colspan="2" style="color:var(--muted);text-align:center;">… 2 more</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta">Two components (<code>NW00031</code>, <code>NW00045</code>) are made by the affected supplier. Each one shows up in several different finished products, multiplying the exposure.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── Q10 ───── -->
+      <div class="qpanel">
+        <div class="qcard">
+          <div class="qhead"><span class="qnum">Q10</span><span class="rpill rules">Rules</span><h3>Inventory value by region, weekly trend</h3></div>
+          <p class="qsub">Concepts: <code>InventorySnapshot</code>, <code>Location</code>, <code>Region</code>, <code>Product</code>, <code>Week</code></p>
+          <div class="qgrid">
+            <div class="narr">
+            <div><span class="label">What we ask, in plain English</span><br>For every week of the last three years, how much money was tied up in inventory across each region? (We multiply units on hand by unit cost, then sum.)</div>
+            <div><span class="label">Why anyone should care</span><br>This is the CFO question. Every dollar of inventory sitting on a shelf is a dollar that's <em>not</em> earning interest, paying salaries, or buying back stock. Watching the trend tells you whether your working capital is creeping up over time — and where in the world it's stuck.</div>
+            <div><span class="label">What the result tells us</span><br><strong>468 rows</strong> — three years × three regions × every week. AMER and EMEA each carry $50–80 M; APAC sits lower at $30–55 M. The APAC line dips visibly during the Suzhou shortage of early 2025 — the same weeks Question 3 surfaced. <strong>Talk track:</strong> <em>“The APAC dip in Q1 2025 is the disruption from Question 3 showing up as $20 M of inventory we couldn't replenish. Same model, same data — every question we ask reinforces what the others showed.”</em></div>
+            </div>
+            <div>
+            <p class="result-meta">468 rows · 156 weeks × 3 regions · sample shown for early 2023</p>
+            <table>
+              <thead><tr><th>week<br>(yyyy-ww)</th><th>region</th><th>inventory value<br>($ millions)</th></tr></thead>
+              <tbody>
+                <tr><td>2023-W01</td><td>AMER</td><td class="num">$82.1 M</td></tr>
+                <tr><td>2023-W01</td><td>APAC</td><td class="num">$51.8 M</td></tr>
+                <tr><td>2023-W01</td><td>EMEA</td><td class="num">$79.3 M</td></tr>
+                <tr><td>2023-W02</td><td>AMER</td><td class="num">$68.2 M</td></tr>
+                <tr><td>2023-W02</td><td>APAC</td><td class="num">$42.7 M</td></tr>
+                <tr><td>2023-W02</td><td>EMEA</td><td class="num">$65.1 M</td></tr>
+              </tbody>
+            </table>
+            <p class="result-meta"><strong>Inventory value</strong> = units on hand × what we paid per unit. <strong>Region</strong> codes: AMER (Americas), EMEA (Europe / Middle East / Africa), APAC (Asia-Pacific).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="callout">
+    <strong>If something breaks during the demo.</strong>
+    Agent slow or silent → check warehouse <code>RAI_XS</code> is resumed (top-right
+    picker). Modeler stuck loading → refresh the tab; the engine warms in &lt; 30 s.
+    SQL works but PyRel doesn't → wrong role, switch back to
+    <code>RAI_DEVELOPER</code>.
+  </div>
+
+</div>
+</body>
+</html>

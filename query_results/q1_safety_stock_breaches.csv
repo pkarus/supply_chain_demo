@@ -1,0 +1,81 @@
+region,location,family,skus_at_risk
+AMER,RDC_BR_SAOPAULO,Radio Unit,3
+AMER,DC_CA_TORONTO,Battery Module,2
+AMER,RDC_BR_SAOPAULO,Microwave Link,2
+EMEA,RDC_NL_ROTTERDAM,Battery Module,2
+EMEA,DC_ZA_JOHANNESBURG,Radio Unit,2
+EMEA,DC_UK_LONDON,Power Supply Unit,2
+EMEA,DC_SE_STOCKHOLM,Power Supply Unit,2
+EMEA,DC_ES_MADRID,Radio Unit,2
+EMEA,DC_ES_MADRID,Cable Assembly,2
+EMEA,DC_ES_MADRID,Battery Module,2
+APAC,DC_JP_TOKYO,Radio Unit,2
+APAC,DC_JP_TOKYO,Antenna,2
+APAC,DC_AU_SYDNEY,Optical Module,2
+AMER,RDC_US_DALLAS,Optical Module,2
+EMEA,RDC_NL_ROTTERDAM,Radio Unit,2
+AMER,RDC_BR_SAOPAULO,Cable Assembly,2
+AMER,RDC_BR_SAOPAULO,Antenna,2
+AMER,DC_US_LOSANGELES,Cable Assembly,2
+AMER,DC_US_ATLANTA,Radio Unit,2
+AMER,DC_US_LOSANGELES,Power Supply Unit,2
+AMER,RDC_BR_SAOPAULO,Baseband Unit,2
+EMEA,RDC_NL_ROTTERDAM,Antenna,1
+EMEA,DC_SE_STOCKHOLM,Antenna,1
+EMEA,DC_ES_MADRID,Optical Module,1
+AMER,DC_US_LOSANGELES,Battery Module,1
+EMEA,DC_FR_PARIS,Battery Module,1
+EMEA,DC_FR_PARIS,Cable Assembly,1
+EMEA,DC_FR_PARIS,Microwave Link,1
+EMEA,DC_FR_PARIS,Power Supply Unit,1
+EMEA,DC_FR_PARIS,Radio Unit,1
+EMEA,DC_IT_MILAN,Antenna,1
+EMEA,DC_IT_MILAN,Battery Module,1
+EMEA,DC_IT_MILAN,Cable Assembly,1
+EMEA,DC_IT_MILAN,Microwave Link,1
+EMEA,DC_IT_MILAN,Power Supply Unit,1
+EMEA,DC_SE_STOCKHOLM,Cable Assembly,1
+AMER,DC_US_ATLANTA,Baseband Unit,1
+EMEA,DC_SE_STOCKHOLM,Optical Module,1
+AMER,DC_CA_TORONTO,Microwave Link,1
+EMEA,DC_SE_STOCKHOLM,Radio Unit,1
+EMEA,DC_UK_LONDON,Baseband Unit,1
+EMEA,DC_UK_LONDON,Cable Assembly,1
+EMEA,DC_UK_LONDON,Optical Module,1
+AMER,DC_US_ATLANTA,Battery Module,1
+EMEA,DC_UK_LONDON,Radio Unit,1
+EMEA,DC_ZA_JOHANNESBURG,Baseband Unit,1
+EMEA,DC_ZA_JOHANNESBURG,Cable Assembly,1
+EMEA,RDC_NL_ROTTERDAM,Baseband Unit,1
+EMEA,DC_ES_MADRID,Microwave Link,1
+EMEA,DC_AE_DUBAI,Radio Unit,1
+AMER,DC_US_LOSANGELES,Microwave Link,1
+AMER,RDC_US_DALLAS,Baseband Unit,1
+AMER,RDC_US_DALLAS,Cable Assembly,1
+AMER,RDC_US_DALLAS,Power Supply Unit,1
+AMER,RDC_US_DALLAS,Radio Unit,1
+APAC,DC_AU_SYDNEY,Battery Module,1
+APAC,DC_AU_SYDNEY,Power Supply Unit,1
+APAC,DC_IN_MUMBAI,Baseband Unit,1
+APAC,DC_IN_MUMBAI,Battery Module,1
+APAC,DC_IN_MUMBAI,Cable Assembly,1
+APAC,DC_IN_MUMBAI,Power Supply Unit,1
+APAC,DC_IN_MUMBAI,Radio Unit,1
+AMER,DC_US_LOSANGELES,Radio Unit,1
+APAC,DC_JP_TOKYO,Baseband Unit,1
+APAC,DC_JP_TOKYO,Optical Module,1
+APAC,DC_KR_SEOUL,Baseband Unit,1
+APAC,DC_KR_SEOUL,Battery Module,1
+APAC,DC_KR_SEOUL,Power Supply Unit,1
+APAC,DC_KR_SEOUL,Radio Unit,1
+APAC,RDC_SG_SINGAPORE,Antenna,1
+APAC,RDC_SG_SINGAPORE,Cable Assembly,1
+APAC,RDC_SG_SINGAPORE,Microwave Link,1
+AMER,DC_CA_TORONTO,Cable Assembly,1
+APAC,RDC_SG_SINGAPORE,Radio Unit,1
+EMEA,DC_AE_DUBAI,Baseband Unit,1
+EMEA,DC_AE_DUBAI,Cable Assembly,1
+EMEA,DC_AE_DUBAI,Microwave Link,1
+EMEA,DC_AE_DUBAI,Optical Module,1
+EMEA,DC_AE_DUBAI,Power Supply Unit,1
+APAC,RDC_SG_SINGAPORE,Optical Module,1

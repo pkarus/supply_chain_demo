@@ -1,0 +1,7 @@
+error: ()
+num_points: 1
+objective_value: 2604.72
+printed_model: None
+solve_time_sec: 0.03452134132385254
+solver_version: HiGHS_1.13.1
+termination_status: OPTIMAL

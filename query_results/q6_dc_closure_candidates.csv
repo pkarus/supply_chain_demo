@@ -1,0 +1,6 @@
+location,country,capacity,fixed_cost,cost_per_unit_cap
+DC_SE_STOCKHOLM,Sweden,50000,2700.0,0.054
+DC_ES_MADRID,Spain,60000,2326.0,0.038766666666666665
+DC_JP_TOKYO,Japan,70000,2100.0,0.03
+DC_KR_SEOUL,South Korea,65000,1755.0,0.027
+DC_UK_LONDON,United Kingdom,80000,2160.0,0.027
